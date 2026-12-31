@@ -25,6 +25,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Button Content="Sign out" Click="SignOut_Click" />
+            <TextBlock x:Name="Version" Opacity="0.6" IsTextSelectionEnabled="True" />
         </StackPanel>
     </ScrollViewer>
 </Page>

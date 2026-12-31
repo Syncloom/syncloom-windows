@@ -47,6 +47,7 @@
 
             <TextBlock x:Name="Error" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" TextAlignment="Center" />
             <ProgressRing x:Name="Busy" IsActive="False" />
+            <TextBlock x:Name="Version" Opacity="0.6" HorizontalAlignment="Center" />
         </StackPanel>
     </ScrollViewer>
 </Page>

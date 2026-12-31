@@ -2,7 +2,10 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/). Syncloom is a public preview until 1.0.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-31
+
+### Changed
+- The installed version number is shown in the app.
 
 ### Added
 - On-demand files: the sync folder holds placeholders for everything on the server. Opening a file downloads and decrypts it. Local changes, deletes and renames in Explorer are sent to the server, conflicts become copies, and server changes appear as placeholders. See the README.

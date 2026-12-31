@@ -23,6 +23,7 @@ public sealed partial class SignInPage : Page
     public SignInPage()
     {
         InitializeComponent();
+        Version.Text = AppVersion.Label;
         Show("credentials");
     }
 

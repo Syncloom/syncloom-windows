@@ -15,6 +15,7 @@ public sealed partial class SettingsPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         _window = (MainWindow)e.Parameter;
+        Version.Text = AppVersion.Label;
         User.Text = AppState.Saved?.Username;
         Server.Text = AppState.Saved?.Server;
         Folder.Text = $"Sync folder: {AppState.Saved?.SyncFolder}\nStatus: {AppState.SyncStatus}";
