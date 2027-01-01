@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/). Syncloom is a public preview until 1.0.
 
+## [0.6.1] - 2027-01-01
+
+### Added
+- x64 and ARM64 zip files are built by GitHub Actions.
+
+### Changed
+- Version 0.6.1, built with core 0.6.1.
+
 ## [0.5.0] - 2026-12-31
 
 ### Changed

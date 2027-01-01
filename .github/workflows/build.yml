@@ -1,0 +1,107 @@
+name: Build
+
+# Builds the app for x64 and ARM64 Windows and keeps the zip files as artifacts of the run.
+# Nothing is released. The shared core is taken from syncloom-core's main branch, or the ref given by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: 'syncloom-core branch or tag'
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            platform: x64
+          - arch: arm64
+            runner: windows-11-arm
+            platform: ARM64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      # the app loads the core's DLL, so both repositories sit side by side
+      - uses: actions/checkout@v4
+        with:
+          path: syncloom-windows
+      - uses: actions/checkout@v4
+        with:
+          repository: Syncloom/syncloom-core
+          ref: ${{ inputs.core_ref || 'main' }}
+          path: syncloom-core
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # the core's cryptography needs clang to build for ARM64
+      - name: Find clang
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dir = @("$vs\VC\Tools\Llvm\ARM64\bin", "$env:ProgramFiles\LLVM\bin") | Where-Object { Test-Path "$_\clang.exe" } | Select-Object -First 1
+          if (-not $dir) { throw 'clang not found' }
+          $dir | Out-File -Append $env:GITHUB_PATH
+
+      - name: Test the sync engine
+        run: dotnet test syncloom-windows/Syncloom.Sync.Tests
+
+      - name: Build the core
+        shell: pwsh
+        working-directory: syncloom-core
+        run: |
+          cargo build --release --features capi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force ..\syncloom-windows\Syncloom\native | Out-Null
+          Copy-Item target\release\syncloom_core.dll ..\syncloom-windows\Syncloom\native\
+
+      # `build`, not `publish`: publishing an unpackaged WinUI app can leave out its XAML resources
+      - name: Build the app
+        working-directory: syncloom-windows/Syncloom
+        run: dotnet build -c Release -p:Platform=${{ matrix.platform }} -r win-${{ matrix.arch }} --self-contained true
+
+      - name: Package
+        shell: pwsh
+        working-directory: syncloom-windows
+        run: |
+          $exe = Get-ChildItem Syncloom\bin -Recurse -Filter Syncloom.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Syncloom.exe was not built' }
+          $dir = $exe.Directory.FullName
+          if (-not (Test-Path "$dir\syncloom_core.dll")) { throw 'the core is missing' }
+          Copy-Item LICENSE, NOTICE, README.md $dir
+          $version = ([xml](Get-Content Syncloom\Syncloom.csproj)).Project.PropertyGroup.Version
+          $name = "syncloom-windows-$version-${{ matrix.arch }}"
+          Compress-Archive -Path "$dir\*" -DestinationPath "$name.zip"
+          "$((Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower())  $name.zip" | Set-Content "$name.zip.sha256"
+          "NAME=$name" | Out-File -Append $env:GITHUB_ENV
+          "APP_DIR=$dir" | Out-File -Append $env:GITHUB_ENV
+
+      # the app must at least come up: a missing DLL or resource shows as an exit within seconds
+      - name: Start the app
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:APP_DIR\Syncloom.exe" -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) {
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue | Format-List ProviderName, Message
+            throw "Syncloom.exe exited with code $($p.ExitCode)"
+          }
+          Stop-Process -Id $p.Id
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: |
+            syncloom-windows/${{ env.NAME }}.zip
+            syncloom-windows/${{ env.NAME }}.zip.sha256
