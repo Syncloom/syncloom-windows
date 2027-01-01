@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 - Built with core 0.6.2: downloads fetch 16 parts of a file at once.
+- First downloadable preview. On-demand files were run on Windows 11 on ARM64; the x64 build has not been tried.
 
 ## [0.6.1] - 2027-01-01
 

@@ -2,7 +2,7 @@
 
 Native Windows client: **WinUI 3** (Fluent, Mica) on the Windows App SDK, calling the shared Rust core through a small C ABI.
 
-> **Status: public preview.** The app built and ran on Windows 11 on ARM64 (0.1.1). **On-demand files (0.1.2) are written and unit-tested, but have not been run on Windows yet**: the sync logic is tested on any OS, the Cloud Files calls compile but need a first run. The x64 build has not been tried.
+> **Status: public preview.** Zip files for x64 and ARM64 are on the [releases page](https://github.com/Syncloom/syncloom-windows/releases); unzip and run `Syncloom.exe`. The app is not code-signed, so SmartScreen warns on first start. Used on Windows 11 on ARM64, including on-demand files (0.6.2). **The x64 build has not been tried.**
 
 ## What it does
 - Sign-in, registration, second factor (authenticator app, recovery codes) and enrolment, with the same flow as the other apps
