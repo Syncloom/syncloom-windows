@@ -83,7 +83,7 @@ jobs:
           $version = ([xml](Get-Content Syncloom\Syncloom.csproj)).Project.PropertyGroup.Version
           $name = "syncloom-windows-$version-${{ matrix.arch }}"
           Compress-Archive -Path "$dir\*" -DestinationPath "$name.zip"
-          "$((Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower())  $name.zip" | Set-Content "$name.zip.sha256"
+          "$((Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower())  $name.zip`n" | Set-Content -NoNewline "$name.zip.sha256"
           "NAME=$name" | Out-File -Append $env:GITHUB_ENV
           "APP_DIR=$dir" | Out-File -Append $env:GITHUB_ENV
 
