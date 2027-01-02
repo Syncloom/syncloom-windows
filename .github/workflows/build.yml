@@ -130,4 +130,4 @@ jobs:
         run: |
           sha256sum -c *.sha256
           gh release create "$TAG" *.zip *.sha256 --prerelease --title "Syncloom for Windows ${TAG#v} (preview)" \
-            --notes "Preview. Unzip and run Syncloom.exe; nothing to install. The app is not code-signed, so Windows SmartScreen warns on first start (More info, then Run anyway). Tested on Windows 11 on ARM64; the x64 build has not been tried."
+            --notes "Preview. Unzip and run Syncloom.exe; nothing to install. The app is not code-signed, so Windows SmartScreen warns on first start (More info, then Run anyway). Used on Windows 11 on ARM64 and Windows 10 on x64. Security keys and passkeys work through the browser with server 0.8.0 or newer."

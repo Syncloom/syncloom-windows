@@ -12,14 +12,14 @@ public sealed class CloudSession : IDisposable
     private CloudSession(SyncRoot root, SyncLoop loop, FileSystemWatcher watcher) => (_root, _loop, _watcher) = (root, loop, watcher);
 
     /// <summary>The folder must already be registered as a sync root (StorageProviderSyncRootManager).</summary>
-    public static CloudSession Start(string folder, IRemote remote, string device, Action<string> status)
+    public static CloudSession Start(string folder, IRemote remote, string device, Action<string> status, Action<string>? log = null)
     {
         Directory.CreateDirectory(folder);
         var fs = new CloudFs(folder);
         var engine = new SyncEngine(remote, fs, device);
         var root = new SyncRoot(folder, remote, engine, status);
         root.Connect();
-        var loop = new SyncLoop(engine, remote, status);
+        var loop = new SyncLoop(engine, remote, status) { Log = log };
 
         // a change in the folder (new file, edit, delete) is worth a push soon, not only at the next timer tick
         var watcher = new FileSystemWatcher(folder)

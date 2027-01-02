@@ -17,6 +17,8 @@
             </StackPanel>
 
             <StackPanel x:Name="MfaPanel" Spacing="12" Visibility="Collapsed">
+                <Button x:Name="UseKey" Content="Use security key or passkey" HorizontalAlignment="Stretch" Click="UseKey_Click" Visibility="Collapsed" />
+                <TextBlock x:Name="KeyHint" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.7" Visibility="Collapsed" Text="Confirm in your browser, then return here." />
                 <TextBox x:Name="Code" Header="6-digit code" HorizontalContentAlignment="Center" FontSize="22" MaxLength="12" TextChanged="Code_TextChanged" />
                 <ToggleSwitch x:Name="UseRecovery" Header="Use a recovery code instead" />
                 <Button Content="Verify" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Click="Verify_Click" />

@@ -22,13 +22,60 @@ public sealed partial class FilesPage : Page
     private readonly Stack<Args> _stack = new();
     private Args _here = new(null, "Files", false);
 
-    public FilesPage() => InitializeComponent();
+    private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(5) };
+    private long _head = -1;
+    private bool _checking;
+
+    public FilesPage()
+    {
+        InitializeComponent();
+        _refresh.Tick += async (_, _) => await FollowAsync();
+    }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         _here = (Args)e.Parameter;
         _stack.Clear();
+        _head = -1;
         await LoadAsync();
+        _refresh.Start();
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => _refresh.Stop();
+
+    /// <summary>Reloads the list when the server has something new. Quietly: a failed check just waits for the next one.</summary>
+    private async Task FollowAsync()
+    {
+        if (_checking) return;
+        _checking = true;
+        try
+        {
+            var head = (await AppState.CallAsync("changes_head"))!.GetValue<long>();
+            // what others share with you does not move your own change counter
+            if (head == _head && !_here.Shared) return;
+            var here = _here;
+            var rows = await FetchAsync(here);
+            if (here != _here) return; // navigated meanwhile
+            _head = head;
+            if (List.ItemsSource is not IEnumerable<Row> shown || !shown.SequenceEqual(rows)) Show(rows);
+        }
+        catch (Exception) { }
+        finally { _checking = false; }
+    }
+
+    private async Task<List<Row>> FetchAsync(Args here)
+    {
+        var op = here.Trash ? "trash_list" : here.Shared && here.Parent is null ? "shared_with_me" : "list";
+        var nodes = (await AppState.CallAsync(op, new { parent = here.Parent }))!.AsArray();
+        return nodes.OrderBy(n => n!["kind"]!.GetValue<string>() != "folder").ThenBy(n => n!["name"]!.GetValue<string>(), StringComparer.CurrentCultureIgnoreCase)
+            .Select(n => ToRow(n!)).ToList();
+    }
+
+    private void Show(List<Row> rows)
+    {
+        List.ItemsSource = rows;
+        EmptyText.Text = _here.Trash ? "The trash is empty" : _here.Shared ? "Nothing shared with you yet" : "This folder is empty. Upload files to get started.";
+        EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool Writable => !_here.Trash && !(_here.Shared && _here.Parent is null);
@@ -40,13 +87,7 @@ public sealed partial class FilesPage : Page
         Commands.Visibility = Writable ? Visibility.Visible : Visibility.Collapsed;
         try
         {
-            var op = _here.Trash ? "trash_list" : _here.Shared && _here.Parent is null ? "shared_with_me" : "list";
-            var nodes = (await AppState.CallAsync(op, new { parent = _here.Parent }))!.AsArray();
-            var rows = nodes.OrderBy(n => n!["kind"]!.GetValue<string>() != "folder").ThenBy(n => n!["name"]!.GetValue<string>(), StringComparer.CurrentCultureIgnoreCase)
-                .Select(n => ToRow(n!)).ToList();
-            List.ItemsSource = rows;
-            EmptyText.Text = _here.Trash ? "The trash is empty" : _here.Shared ? "Nothing shared with you yet" : "This folder is empty. Upload files to get started.";
-            EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Show(await FetchAsync(_here));
             Info.IsOpen = false;
         }
         catch (Exception ex) { Info.Message = ex.Message; Info.IsOpen = true; }

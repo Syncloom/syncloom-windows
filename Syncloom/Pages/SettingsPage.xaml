@@ -24,6 +24,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <Button Content="Open log folder" Click="OpenLog_Click" />
             <Button Content="Sign out" Click="SignOut_Click" />
             <TextBlock x:Name="Version" Opacity="0.6" IsTextSelectionEnabled="True" />
         </StackPanel>

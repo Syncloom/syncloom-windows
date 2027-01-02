@@ -16,6 +16,18 @@ public sealed unsafe class CloudFs(string root) : ILocalFs
     private const uint GenericWrite = 0x40000000;
     private const long UnixEpochAsFileTime = 116_444_736_000_000_000;
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern void SHChangeNotify(int eventId, uint flags, string item, IntPtr unused);
+
+    /// <summary>Explorer keeps showing the "syncing" arrows until it is told to look again.</summary>
+    private static void Redraw(string path)
+    {
+        const int updateItem = 0x2000;
+        const uint unicodePath = 0x0005;
+        SHChangeNotify(updateItem, unicodePath, path, IntPtr.Zero);
+        if (Path.GetDirectoryName(path) is { } parent) SHChangeNotify(updateItem, unicodePath, parent, IntPtr.Zero);
+    }
+
     private string Abs(string rel) => rel.Length == 0 ? root : Path.Combine(root, rel);
     public string FullPath(string rel) => Abs(rel);
 
@@ -126,14 +138,17 @@ public sealed unsafe class CloudFs(string root) : ILocalFs
         var path = Abs(rel);
         var identity = Identity.Encode(node.Id, node.Version);
         var already = ReadInfo(path)?.IsPlaceholder == true;
-        using var h = OpenProtected(path);
-        fixed (byte* pid = identity)
+        using (var h = OpenProtected(path))
         {
-            if (already)
-                PInvoke.CfUpdatePlaceholder(h, null, pid, (uint)identity.Length, default, CF_UPDATE_FLAGS.CF_UPDATE_FLAG_MARK_IN_SYNC, null, null).ThrowOnFailure();
-            else
-                PInvoke.CfConvertToPlaceholder(h, pid, (uint)identity.Length, CF_CONVERT_FLAGS.CF_CONVERT_FLAG_MARK_IN_SYNC, null, null).ThrowOnFailure();
+            fixed (byte* pid = identity)
+            {
+                if (already)
+                    PInvoke.CfUpdatePlaceholder(h, null, pid, (uint)identity.Length, default, CF_UPDATE_FLAGS.CF_UPDATE_FLAG_MARK_IN_SYNC, null, null).ThrowOnFailure();
+                else
+                    PInvoke.CfConvertToPlaceholder(h, pid, (uint)identity.Length, CF_CONVERT_FLAGS.CF_CONVERT_FLAG_MARK_IN_SYNC, null, null).ThrowOnFailure();
+            }
         }
+        Redraw(path);
     }
 
     public void Delete(string rel)

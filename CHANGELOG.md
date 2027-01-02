@@ -2,8 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/). Syncloom is a public preview until 1.0.
 
-## [Unreleased]
+## [0.8.0] - 2027-01-02
 
+### Added
+- Sign in with a security key or passkey through the browser.
+- The file list updates by itself.
+- A sync log (`%LOCALAPPDATA%\Syncloom\sync.log`), reachable from Settings.
+
+### Fixed
+- Explorer no longer keeps showing the "syncing" arrows on uploaded files.
+- An idle check no longer replaces an error in the status with "Up to date".
 ### Fixed
 - Sign-in failed with "Unable to load DLL 'syncloom_core'" on PCs without the Visual C++ runtime.
 

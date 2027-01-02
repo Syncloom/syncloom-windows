@@ -60,11 +60,12 @@ public static class AppState
     public static void StartCloud()
     {
         Cloud?.Dispose();
-        Cloud = CloudSession.Start(Saved!.SyncFolder, new CoreRemote(), Device, s => { SyncStatus = s; SyncStatusChanged?.Invoke(s); });
+        Cloud = CloudSession.Start(Saved!.SyncFolder, new CoreRemote(), Device, s => { SyncStatus = s; SyncStatusChanged?.Invoke(s); }, SyncLog.Write);
     }
 
     public static void ReportSyncError(string message)
     {
+        SyncLog.Write($"error: {message}");
         SyncStatus = message;
         SyncStatusChanged?.Invoke(message);
     }

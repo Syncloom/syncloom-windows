@@ -38,6 +38,12 @@ public sealed partial class SettingsPage : Page
         _onStatus = null;
     }
 
+    private void OpenLog_Click(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(SyncLog.Folder);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SyncLog.Folder) { UseShellExecute = true });
+    }
+
     private void SignOut_Click(object sender, RoutedEventArgs e)
     {
         AppState.SignOut();

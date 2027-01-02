@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using QRCoder;
 using Syncloom.Services;
+using Syncloom.Sync;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -19,6 +20,7 @@ public sealed partial class SignInPage : Page
     private string _pendingToken = "";
     private System.Text.Json.Nodes.JsonNode? _pendingLogin;
     private string _recoveryKey = "";
+    private CancellationTokenSource? _browser;
 
     public SignInPage()
     {
@@ -98,7 +100,12 @@ public sealed partial class SignInPage : Page
         switch (login["status"]!.GetValue<string>())
         {
             case "ok": await Finish(_token); break;
-            case "mfa_required": Code.Text = ""; Show("mfa"); break;
+            case "mfa_required":
+                Code.Text = "";
+                var hasKey = login["methods"]!.AsArray().Any(m => m!.GetValue<string>() == "webauthn");
+                UseKey.Visibility = hasKey && await BrowserSignIn.SupportedAsync(_server) ? Visibility.Visible : Visibility.Collapsed;
+                Show("mfa");
+                break;
             default:
                 var setup = (await Native.InvokeAsync("totp_setup", new { server = _server, token = _token, name = $"{AppState.Device} authenticator" }))!;
                 _totpId = setup["id"]!.GetValue<string>();
@@ -128,6 +135,30 @@ public sealed partial class SignInPage : Page
 
     private async void KeyContinue_Click(object sender, RoutedEventArgs e) => await Run(() => Handle(_pendingLogin!));
 
+    /// <summary>The same button starts the browser sign-in and, while it waits, cancels it.</summary>
+    private async void UseKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (_browser is not null) { _browser.Cancel(); return; }
+        using var cts = _browser = new CancellationTokenSource();
+        UseKey.Content = "Cancel";
+        KeyHint.Visibility = Visibility.Visible;
+        Error.Text = "";
+        try
+        {
+            var token = await BrowserSignIn.RunAsync(_server, _token, AppState.Device,
+                url => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }), cts.Token);
+            await Finish(token);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Error.Text = ex.Message; }
+        finally
+        {
+            _browser = null;
+            UseKey.Content = "Use security key or passkey";
+            KeyHint.Visibility = Visibility.Collapsed;
+        }
+    }
+
     private async void Code_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!UseRecovery.IsOn && Code.Text.Count(char.IsDigit) == 6 && Code.Text.Length == 6) await Verify();
@@ -153,6 +184,7 @@ public sealed partial class SignInPage : Page
 
     private async Task Finish(string token)
     {
+        _browser?.Cancel(); // a code was typed while the browser was still open
         await AppState.OpenAsync(_server, Username.Text.Trim(), token, Password.Password);
         Password.Password = "";
         _window.ShowMain();
