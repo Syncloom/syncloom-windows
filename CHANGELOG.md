@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/). Syncloom is a public preview until 1.0.
 
+## [Unreleased]
+
+### Fixed
+- Sign-in failed with "Unable to load DLL 'syncloom_core'" on PCs without the Visual C++ runtime.
+
 ## [0.6.2] - 2027-01-01
 
 ### Changed

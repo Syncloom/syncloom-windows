@@ -59,13 +59,17 @@ jobs:
       - name: Test the sync engine
         run: dotnet test syncloom-windows/Syncloom.Sync.Tests
 
+      # link the C runtime into the DLL: a fresh Windows has no VCRUNTIME140.dll, and the app fails at sign-in
       - name: Build the core
         shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
         working-directory: syncloom-core
         run: |
           cargo build --release --features capi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force ..\syncloom-windows\Syncloom\native | Out-Null
+          if (Select-String -Path target\release\syncloom_core.dll -Pattern 'VCRUNTIME\d+\.dll' -Quiet) { throw 'the core still needs the Visual C++ runtime' }
           Copy-Item target\release\syncloom_core.dll ..\syncloom-windows\Syncloom\native\
 
       # `build`, not `publish`: publishing an unpackaged WinUI app can leave out its XAML resources
